@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>提交工单 - ITSM 服务台</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #333;
+      font-weight: 500;
+    }
+    input[type="text"],
+    input[type="email"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+    input[type="text"]:focus,
+    input[type="email"]:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .alert-success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .alert-error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    .required {
+      color: #e74c3c;
+    }
+    .links {
+      margin-top: 20px;
+      text-align: center;
+    }
+    .links a {
+      color: #667eea;
+      text-decoration: none;
+    }
+    .links a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📋 提交 IT 工单</h1>
+    <p class="subtitle">请填写以下信息提交您的 IT 服务请求</p>
+
+    <div id="alert" class="alert"></div>
+
+    <form id="ticketForm">
+      <div class="form-group">
+        <label for="employeeId">员工 ID <span class="required">*</span></label>
+        <input type="text" id="employeeId" name="employeeId" required placeholder="例如：EMP001">
+      </div>
+
+      <div class="form-group">
+        <label for="title">工单标题 <span class="required">*</span></label>
+        <input type="text" id="title" name="title" required placeholder="简要描述您的问题">
+      </div>
+
+      <div class="form-group">
+        <label for="type">问题类型 <span class="required">*</span></label>
+        <select id="type" name="type" required>
+          <option value="">请选择类型</option>
+          <option value="硬件问题">硬件问题</option>
+          <option value="软件问题">软件问题</option>
+          <option value="网络问题">网络问题</option>
+          <option value="账号权限">账号权限</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="priority">优先级</label>
+        <select id="priority" name="priority">
+          <option value="低">低</option>
+          <option value="中" selected>中</option>
+          <option value="高">高</option>
+          <option value="紧急">紧急</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="description">问题描述 <span class="required">*</span></label>
+        <textarea id="description" name="description" required placeholder="详细描述您遇到的问题，包括错误信息、操作步骤等"></textarea>
+      </div>
+
+      <button type="submit" class="btn" id="submitBtn">提交工单</button>
+    </form>
+
+    <div class="links">
+      <a href="/tickets">查看我的工单</a>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('ticketForm');
+    const alertDiv = document.getElementById('alert');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function showAlert(message, type) {
+      alertDiv.textContent = message;
+      alertDiv.className = 'alert ' + (type === 'success' ? 'alert-success' : 'alert-error');
+      alertDiv.style.display = 'block';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = '提交中...';
+
+      const formData = {
+        employeeId: document.getElementById('employeeId').value,
+        title: document.getElementById('title').value,
+        type: document.getElementById('type').value,
+        priority: document.getElementById('priority').value,
+        description: document.getElementById('description').value,
+      };
+
+      try {
+        const response = await fetch('/api/tickets', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(formData),
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showAlert('工单提交成功！工单编号：' + result.data.record.data[0][5], 'success');
+          form.reset();
+        } else {
+          showAlert('提交失败：' + result.message, 'error');
+        }
+      } catch (error) {
+        showAlert('网络错误，请稍后重试', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '提交工单';
+      }
+    });
+  </script>
+</body>
+</html>

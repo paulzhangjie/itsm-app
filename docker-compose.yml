@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  itsm-app:
+    build: .
+    ports:
+      - "3001:3001"
+    environment:
+      - LARK_APP_ID=${LARK_APP_ID}
+      - LARK_APP_SECRET=${LARK_APP_SECRET}
+      - LARK_BASE_TOKEN=${LARK_BASE_TOKEN}
+      - LARK_TABLE_ID=${LARK_TABLE_ID}
+      - PORT=3001
+      - LARK_IDENTITY=bot
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3001"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

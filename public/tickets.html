@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工单列表 - ITSM 服务台</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    .header-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .filters select {
+      padding: 8px 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .btn {
+      padding: 10px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn:hover {
+      opacity: 0.9;
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    .btn-success {
+      background: #28a745;
+    }
+    .btn-warning {
+      background: #ffc107;
+      color: #333;
+    }
+    .btn-secondary {
+      background: #6c757d;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    th {
+      background: #f8f9fa;
+      font-weight: 600;
+      color: #333;
+    }
+    tr:hover {
+      background: #f8f9fa;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .badge-new { background: #007bff; color: white; }
+    .badge-processing { background: #ffc107; color: #333; }
+    .badge-pending { background: #fd7e14; color: white; }
+    .badge-resolved { background: #28a745; color: white; }
+    .badge-closed { background: #6c757d; color: white; }
+    .badge-high { background: #dc3545; color: white; }
+    .badge-medium { background: #007bff; color: white; }
+    .badge-low { background: #28a745; color: white; }
+    .badge-urgent { background: #721c24; color: white; }
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #666;
+    }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      padding: 40px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .modal-header h2 {
+      font-size: 20px;
+      color: #333;
+    }
+    .close {
+      font-size: 24px;
+      cursor: pointer;
+      color: #666;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 8px;
+      border: 2px solid #e0e0e0;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-actions">
+      <div>
+        <h1>📋 工单列表</h1>
+        <p class="subtitle">查看和管理所有 IT 服务请求</p>
+      </div>
+      <a href="/submit" class="btn">+ 新建工单</a>
+    </div>
+
+    <div class="filters">
+      <select id="filterStatus" onchange="loadTickets()">
+        <option value="">全部状态</option>
+        <option value="新建">新建</option>
+        <option value="处理中">处理中</option>
+        <option value="待反馈">待反馈</option>
+        <option value="已解决">已解决</option>
+        <option value="已关闭">已关闭</option>
+      </select>
+      <select id="filterPriority" onchange="loadTickets()">
+        <option value="">全部优先级</option>
+        <option value="低">低</option>
+        <option value="中">中</option>
+        <option value="高">高</option>
+        <option value="紧急">紧急</option>
+      </select>
+      <select id="filterType" onchange="loadTickets()">
+        <option value="">全部类型</option>
+        <option value="硬件问题">硬件问题</option>
+        <option value="软件问题">软件问题</option>
+        <option value="网络问题">网络问题</option>
+        <option value="账号权限">账号权限</option>
+        <option value="其他">其他</option>
+      </select>
+    </div>
+
+    <div id="ticketList">
+      <div class="loading">加载中...</div>
+    </div>
+  </div>
+
+  <!-- 处理工单模态框 -->
+  <div id="processModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>处理工单</h2>
+        <span class="close" onclick="closeModal()">&times;</span>
+      </div>
+      <div class="form-group">
+        <label>状态</label>
+        <select id="modalStatus">
+          <option value="新建">新建</option>
+          <option value="处理中">处理中</option>
+          <option value="待反馈">待反馈</option>
+          <option value="已解决">已解决</option>
+          <option value="已关闭">已关闭</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>解决方案</label>
+        <textarea id="modalSolution" rows="4" placeholder="填写解决方案..."></textarea>
+      </div>
+      <input type="hidden" id="modalRecordId">
+      <button class="btn btn-success" onclick="updateTicket()" style="width: 100%">保存</button>
+    </div>
+  </div>
+
+  <script>
+    let allTickets = [];
+    let ticketData = null;
+
+    async function loadTickets() {
+      const status = document.getElementById('filterStatus').value;
+      const priority = document.getElementById('filterPriority').value;
+      const type = document.getElementById('filterType').value;
+
+      try {
+        const params = new URLSearchParams();
+        if (status) params.append('status', status);
+        if (priority) params.append('priority', priority);
+        if (type) params.append('type', type);
+
+        const response = await fetch('/api/tickets?' + params);
+        const result = await response.json();
+
+        if (result.success) {
+          ticketData = result.data;
+          allTickets = result.data.data || [];
+          renderTickets(allTickets, ticketData);
+        } else {
+          document.getElementById('ticketList').innerHTML =
+            '<div class="empty-state">' + (result.message || '加载失败') + '</div>';
+        }
+      } catch (error) {
+        console.error('加载工单失败:', error);
+        document.getElementById('ticketList').innerHTML =
+          '<div class="empty-state">加载失败，请刷新页面重试</div>';
+      }
+    }
+
+    function renderTickets(tickets, data) {
+      const container = document.getElementById('ticketList');
+
+      if (!tickets || tickets.length === 0) {
+        container.innerHTML = '<div class="empty-state">暂无工单数据</div>';
+        return;
+      }
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>工单编号</th>
+              <th>标题</th>
+              <th>类型</th>
+              <th>优先级</th>
+              <th>状态</th>
+              <th>提交人</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      tickets.forEach((ticket, index) => {
+        const ticketNo = ticket[4] || '-';
+        const title = ticket[12] || '-';
+        const type = ticket[10] && ticket[10][0] ? ticket[10][0] : '-';
+        const priority = ticket[3] && ticket[3][0] ? ticket[3][0] : '-';
+        const status = ticket[14] && ticket[14][0] ? ticket[14][0] : '-';
+        const submitter = ticket[8] && ticket[8][0] ? ticket[8][0].name : '-';
+        const recordId = data.record_id_list[index];
+
+        html += `
+          <tr>
+            <td>${ticketNo}</td>
+            <td>${title}</td>
+            <td>${type}</td>
+            <td><span class="badge badge-${getPriorityClass(priority)}">${priority}</span></td>
+            <td><span class="badge badge-${getStatusClass(status)}">${status}</span></td>
+            <td>${submitter}</td>
+            <td>
+              <button class="btn btn-sm" onclick="openProcessModal('${recordId}', '${status}')">处理</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function getPriorityClass(priority) {
+      const map = { '低': 'low', '中': 'medium', '高': 'high', '紧急': 'urgent' };
+      return map[priority] || 'medium';
+    }
+
+    function getStatusClass(status) {
+      const map = { '新建': 'new', '处理中': 'processing', '待反馈': 'pending', '已解决': 'resolved', '已关闭': 'closed' };
+      return map[status] || 'new';
+    }
+
+    function openProcessModal(recordId, currentStatus) {
+      document.getElementById('modalRecordId').value = recordId;
+      document.getElementById('modalStatus').value = currentStatus;
+      document.getElementById('modalSolution').value = '';
+      document.getElementById('processModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('processModal').style.display = 'none';
+    }
+
+    async function updateTicket() {
+      const recordId = document.getElementById('modalRecordId').value;
+      const status = document.getElementById('modalStatus').value;
+      const solution = document.getElementById('modalSolution').value;
+
+      try {
+        const response = await fetch(`/api/tickets/${recordId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status, solution }),
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert('工单已更新');
+          closeModal();
+          loadTickets();
+        } else {
+          alert('更新失败：' + result.message);
+        }
+      } catch (error) {
+        alert('网络错误，请稍后重试');
+      }
+    }
+
+    // 页面加载时获取工单列表
+    loadTickets();
+
+    // 点击模态框外部关闭
+    window.onclick = function(event) {
+      const modal = document.getElementById('processModal');
+      if (event.target === modal) {
+        closeModal();
+      }
+    }
+  </script>
+</body>
+</html>
